@@ -1,0 +1,14 @@
+# 敏感文件
+.zgci_key
+*.key
+*.pem
+
+# 临时文件
+*.bak
+*.tmp
+__pycache__/
+*.pyc
+
+# 大文件/临时音频
+/tmp/cunlv_update/
+*.mp3
