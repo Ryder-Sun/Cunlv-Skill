@@ -150,6 +150,7 @@ B站视频提取完整技术方案（含所有坑和修复）详见 `references/
 - 端点 `POST /v1/images/generations`，用 `"prompt"` 参数（不是 `messages` 数组）
 - 正确格式：`{"model": "qwen-image", "prompt": "描述文本"}`
 - 返回 `data[0].b64_json`（base64编码图片），不是URL
+- **封面图生成（照片→二次元卡通）**：先用 minimax 视觉模型识别照片特征（模型名 `minimax`，不是 `MiniMax-Text-01`；图片需压缩到 ≤200KB），再用 qwen-image 根据特征生成卡通图。详见 `references/bilibili-pipeline.md` 第6节
 
 ### LLM结构化JSON解析失败率约15%
 - GLM模型偶尔输出带尾逗号、缺引号或格式错误的JSON

@@ -93,6 +93,25 @@ ZGCI qwen-asr 有约2048 token的encoder cache限制，超过30秒的音频会�
 - 返回 `data[0].b64_json`（base64编码图片），不是URL
 - 需要base64解码后写入文件
 
+#### 封面图生成：照片→二次元卡通风格
+
+基于真人照片生成二次元卡通封面，需要 **两步多模型协作**：
+
+1. **用 minimax 视觉模型识别照片特征**：将照片压缩到 ≤200KB（PIL resize 到 512×512 + JPEG quality 85），base64 编码后用 data URI 发送给 minimax，要求输出发型、发色、脸型、五官、衣着等结构化描述。
+   - 模型名：`minimax`（不是 `MiniMax-Text-01`，后者会 model_not_found）
+   - 端点：`POST /v1/chat/completions`，content 数组含 `image_url`(data URI) + `text`
+   - 大图必须压缩：超过 500KB 会超时
+
+2. **用 qwen-image 根据特征生成卡通图**：将 minimax 输出的外貌特征描述转化为英文 prompt，加入目标风格关键词（anime style, cartoon chef, warm color palette 等），调用 qwen-image 生成。
+   - prompt 越具体越好：发型、发色、脸型、眼镜、衣着、配饰、背景、色调都要明确
+   - 风格关键词：`anime style illustration, clean flat illustration style, bright colors, high quality detail`
+   - 返回 b64_json，base64 decode 后写入 .png 文件
+
+**踩坑记录**：
+- `MiniMax-Text-01` 模型名不存在，正确名称是 `minimax`
+- qwen-image 用 `messages` 参数会报 400 `"prompt cannot be empty"`，必须用 `prompt` 参数
+- minimax 大图超时（120s+），必须先压缩图片再发送
+
 ## 数据质量统计（354个视频全量处理 + 重试，2026-07-10）
 
 | 指标 | 数值 |
@@ -102,6 +121,7 @@ ZGCI qwen-asr 有约2048 token的encoder cache限制，超过30秒的音频会�
 | 首轮成功 | 260（4并发，91个下载超时） |
 | 重试成功 | +80（2并发+force-ipv4） |
 | 最终失败 | 14（JSON解析失败，非下载失败） |
+| 最终成功率 | 96.0%（340/354） |
 | 广告标记 | 21条 |
 | 非菜谱 | 3条 |
 | 正菜谱 | 318条 |
